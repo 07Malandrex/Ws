@@ -1,0 +1,47 @@
+name: Windows Cloud PC - AnyDesk Nitro
+
+on:
+  workflow_dispatch:
+
+jobs:
+  nitro:
+    runs-on: windows-latest
+    timeout-minutes: 360                  # máximo permitido
+
+    steps:
+      - name: Instalar AnyDesk
+        run: choco install anydesk.portable -y --ignore-checksums --force
+
+      - name: Configurar AnyDesk (tentar forçar unattended)
+        shell: pwsh
+        run: |
+          $anydesk = "C:\ProgramData\chocolatey\lib\anydesk.portable\tools\AnyDesk.exe"
+          
+          # Tentar definir senha (mude para uma senha forte!)
+          "SuaSenhaMuitoForteAqui123!" | & $anydesk --set-password
+          
+          # Iniciar AnyDesk
+          Start-Process $anydesk -ArgumentList "--install `"C:\AnyDesk`" --start-service --silent"
+          
+          Start-Sleep -Seconds 25
+          
+          # Mostrar ID
+          $id = & $anydesk --get-id
+          Write-Host "======================================"
+          Write-Host "ID AnyDesk     : $id"
+          Write-Host "Senha          : SuaSenhaMuitoForteAqui123!"
+          Write-Host "======================================"
+          
+          # Tentar forçar modo unattended (nem sempre funciona)
+          & $anydesk --update --check
+          Start-Sleep -Seconds 10
+
+      - name: Manter job vivo + gerar output frequente
+        shell: pwsh
+        run: |
+          $start = Get-Date
+          while ($true) {
+            $elapsed = (Get-Date) - $start
+            Write-Host "Sistema ainda vivo - $($elapsed.TotalMinutes.ToString('0.0')) minutos"
+            Start-Sleep -Seconds 45
+          }
